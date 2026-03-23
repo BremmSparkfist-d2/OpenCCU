@@ -14,13 +14,25 @@ setenv usbstoragequirks "174c:55aa:u,2109:0715:u,152d:0578:u,152d:0579:u,152d:15
 setenv bootdev_type ${devtype}
 setenv bootdev_num ${devnum}
 setenv bootdev_found 0
+setenv usb_started 0
+setenv nvme_scanned 0
+
+# fallback defaults if bootdev context is not provided by U-Boot
+if test -z "${bootdev_type}"; then
+  setenv bootdev_type mmc
+fi
+if test -z "${bootdev_num}"; then
+  setenv bootdev_num 0
+fi
 
 # initialize boot media that needs an explicit scan/start
 if test "${bootdev_type}" = "usb"; then
   usb start
+  setenv usb_started 1
 fi
 if test "${bootdev_type}" = "nvme"; then
   nvme scan
+  setenv nvme_scanned 1
 fi
 
 # if boot device is unknown/not ready, locate boot media explicitly
@@ -42,7 +54,21 @@ if test ${bootdev_found} -eq 0; then
   fi
 fi
 if test ${bootdev_found} -eq 0; then
-  usb start
+  if test ${nvme_scanned} -eq 0; then
+    nvme scan
+    setenv nvme_scanned 1
+  fi
+  if test -e nvme 0:${bootfs} boot.scr; then
+    setenv bootdev_type nvme
+    setenv bootdev_num 0
+    setenv bootdev_found 1
+  fi
+fi
+if test ${bootdev_found} -eq 0; then
+  if test ${usb_started} -eq 0; then
+    usb start
+    setenv usb_started 1
+  fi
   if test -e usb 0:${bootfs} boot.scr; then
     setenv bootdev_type usb
     setenv bootdev_num 0
@@ -53,14 +79,6 @@ if test ${bootdev_found} -eq 0; then
   if test -e usb 1:${bootfs} boot.scr; then
     setenv bootdev_type usb
     setenv bootdev_num 1
-    setenv bootdev_found 1
-  fi
-fi
-if test ${bootdev_found} -eq 0; then
-  nvme scan
-  if test -e nvme 0:${bootfs} boot.scr; then
-    setenv bootdev_type nvme
-    setenv bootdev_num 0
     setenv bootdev_found 1
   fi
 fi
