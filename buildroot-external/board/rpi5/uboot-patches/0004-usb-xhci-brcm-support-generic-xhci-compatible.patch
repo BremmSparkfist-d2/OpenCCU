@@ -1,0 +1,10 @@
+--- a/drivers/usb/host/xhci-brcm.c
++++ b/drivers/usb/host/xhci-brcm.c
+@@ -82,6 +82,7 @@
+ 
+ static const struct udevice_id xhci_brcm_ids[] = {
+ 	{ .compatible = "brcm,generic-xhci" },
++	{ .compatible = "generic-xhci" },
+ 	{ }
+ };
+ 
